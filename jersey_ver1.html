@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ジャージー</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;background:#f5f4ef;color:#1a1a18;font-size:16px;line-height:1.7}
+.app{max-width:700px;margin:0 auto;padding:16px}
+.app-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.app-title{font-size:18px;font-weight:500;color:#1a1a18}
+.app-version{font-size:11px;color:#b4b2a9}
+.tabs{display:flex;gap:4px;margin-bottom:16px;background:#e8e7e1;border-radius:10px;padding:4px}
+.tab{flex:1;padding:10px;border:none;background:transparent;border-radius:7px;font-size:15px;font-weight:400;color:#888780;cursor:pointer;transition:all 0.15s;font-family:inherit}
+.tab.active{background:#fff;color:#1a1a18;font-weight:500;border:0.5px solid rgba(0,0,0,0.12)}
+.screen{display:none}
+.screen.active{display:block}
+.season-toggle{display:flex;gap:8px;margin-bottom:16px}
+.season-btn{flex:1;padding:10px;border:0.5px solid rgba(0,0,0,0.2);border-radius:10px;background:#fff;font-size:14px;cursor:pointer;color:#888780;font-family:inherit;transition:all 0.15s}
+.season-btn.active{background:#E1F5EE;border-color:#0F6E56;color:#085041;font-weight:500}
+.products-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.prod-btn{padding:14px 8px;border:0.5px solid rgba(0,0,0,0.15);border-radius:10px;background:#fff;cursor:pointer;text-align:center;transition:transform 0.1s;font-family:inherit}
+.prod-btn:active{transform:scale(0.97)}
+.prod-name{font-size:13px;color:#1a1a18;margin-bottom:4px}
+.prod-price{font-size:12px;color:#888780}
+.cart-area{background:#e8e7e1;border-radius:10px;padding:12px;margin-bottom:12px;min-height:80px}
+.cart-title{font-size:13px;color:#888780;margin-bottom:8px}
+.cart-item{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cart-item-name{flex:1;font-size:14px;color:#1a1a18}
+.cart-qty-btn{width:28px;height:28px;border:0.5px solid rgba(0,0,0,0.2);border-radius:6px;background:#fff;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:#1a1a18;font-family:inherit}
+.cart-qty{min-width:24px;text-align:center;font-size:14px;font-weight:500;color:#1a1a18}
+.cart-subtotal{font-size:13px;color:#888780;min-width:70px;text-align:right}
+.total-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:0.5px solid rgba(0,0,0,0.12);margin-top:4px}
+.total-label{font-size:14px;color:#888780}
+.total-amount{font-size:22px;font-weight:500;color:#1a1a18}
+.okuri-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.okuri-label{font-size:14px;color:#888780;white-space:nowrap}
+.okuri-input{flex:1;padding:10px;border:0.5px solid rgba(0,0,0,0.2);border-radius:10px;font-size:16px;background:#fff;color:#1a1a18;font-family:inherit}
+.okuri-input:focus{outline:none;border-color:#0F6E56;box-shadow:0 0 0 2px rgba(15,110,86,0.15)}
+.otsuri-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#e8e7e1;border-radius:10px;margin-bottom:12px}
+.otsuri-label{font-size:14px;color:#888780}
+.otsuri-amount{font-size:20px;font-weight:500;color:#1a1a18}
+.btn-kaikei{width:100%;padding:16px;background:#0F6E56;border:none;border-radius:10px;color:#fff;font-size:16px;font-weight:500;cursor:pointer;font-family:inherit;transition:opacity 0.15s}
+.btn-kaikei:disabled{background:#e8e7e1;color:#888780;cursor:default}
+.btn-kaikei:not(:disabled):active{opacity:0.85}
+.empty-cart{font-size:13px;color:#888780;text-align:center;padding:16px 0}
+.mgr-hint{font-size:12px;color:#888780;margin-bottom:10px;padding:8px 10px;background:#e8e7e1;border-radius:10px}
+.mgr-item{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:12px;margin-bottom:8px;transition:opacity 0.15s;user-select:none;-webkit-user-select:none}
+.mgr-item.dragging{opacity:0.4}
+.mgr-item.drag-over{border-color:#0F6E56;border-width:1.5px}
+.mgr-item-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.drag-handle{display:flex;flex-direction:column;gap:3px;cursor:grab;padding:4px;touch-action:none}
+.drag-handle span{display:block;width:18px;height:2px;background:rgba(0,0,0,0.2);border-radius:1px}
+.drag-handle:active{cursor:grabbing}
+.btn-del{width:32px;height:32px;border:0.5px solid rgba(0,0,0,0.15);border-radius:6px;background:#fff;color:#888780;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:inherit}
+.field-label{font-size:12px;color:#888780;margin-bottom:4px}
+.mgr-name-input{width:100%;padding:8px 10px;border:0.5px solid rgba(0,0,0,0.18);border-radius:10px;font-size:14px;background:#f5f4ef;color:#1a1a18;margin-bottom:6px;font-family:inherit}
+.mgr-name-input:focus{outline:none;border-color:#0F6E56;box-shadow:0 0 0 2px rgba(15,110,86,0.15)}
+.mgr-price-row{display:flex;align-items:center;gap:8px}
+.mgr-price-input{width:110px;padding:8px 10px;border:0.5px solid rgba(0,0,0,0.18);border-radius:10px;font-size:14px;text-align:right;background:#f5f4ef;color:#1a1a18;font-family:inherit}
+.mgr-price-input:focus{outline:none;border-color:#0F6E56;box-shadow:0 0 0 2px rgba(15,110,86,0.15)}
+.btn-add{width:100%;padding:10px;border:0.5px dashed rgba(0,0,0,0.2);border-radius:10px;background:transparent;font-size:14px;color:#888780;cursor:pointer;margin-top:4px;font-family:inherit}
+.btn-save{width:100%;padding:12px;margin-top:12px;background:#0F6E56;border:none;border-radius:10px;color:#fff;font-size:14px;cursor:pointer;font-family:inherit}
+.btn-save:active{opacity:0.85}
+.stat-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.stat-card{background:#e8e7e1;border-radius:10px;padding:14px}
+.stat-card-label{font-size:12px;color:#888780;margin-bottom:6px}
+.stat-card-value{font-size:22px;font-weight:500;color:#1a1a18}
+.detail-table{width:100%;border-collapse:collapse;margin-bottom:16px}
+.detail-table th{font-size:12px;color:#888780;font-weight:400;text-align:left;padding:6px 0;border-bottom:0.5px solid rgba(0,0,0,0.12)}
+.detail-table td{font-size:14px;color:#1a1a18;padding:8px 0;border-bottom:0.5px solid rgba(0,0,0,0.08)}
+.detail-table td:last-child{text-align:right}
+.btn-sheet{width:100%;padding:14px;border:none;border-radius:10px;background:#185FA5;color:#fff;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:8px;font-family:inherit;transition:opacity 0.15s}
+.btn-sheet:active{opacity:0.85}
+.btn-sheet:disabled{background:#e8e7e1;color:#888780;cursor:default}
+.btn-reset{width:100%;padding:12px;border:0.5px solid #A32D2D;border-radius:10px;background:transparent;font-size:14px;color:#A32D2D;cursor:pointer;font-family:inherit}
+.section-label{font-size:13px;color:#888780;margin-bottom:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0F6E56;color:#fff;padding:10px 20px;border-radius:10px;font-size:14px;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:100;white-space:nowrap}
+.toast.show{opacity:1}
+.confirm-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:center;justify-content:center}
+.confirm-overlay.show{display:flex}
+.confirm-box{background:#fff;border-radius:14px;padding:24px;width:300px;border:0.5px solid rgba(0,0,0,0.12)}
+.confirm-title{font-size:16px;font-weight:500;color:#1a1a18;margin-bottom:8px}
+.confirm-msg{font-size:14px;color:#888780;margin-bottom:20px;line-height:1.6}
+.confirm-btns{display:flex;gap:8px}
+.confirm-btns button{flex:1;padding:10px;border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit}
+.confirm-cancel{border:0.5px solid rgba(0,0,0,0.18);background:#fff;color:#1a1a18}
+.confirm-ok{border:none;color:#fff}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-header">
+    <span class="app-title">ジャージー</span>
+    <span class="app-version">Ver1</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showScreen('reji')">レジ</button>
+    <button class="tab" onclick="showScreen('shohin')">商品管理</button>
+    <button class="tab" onclick="showScreen('seisan')">集計</button>
+  </div>
+
+  <div id="screen-reji" class="screen active">
+    <div class="season-toggle">
+      <button class="season-btn active" id="btn-ichigo" onclick="setSeason('ichigo')">いちご</button>
+      <button class="season-btn" id="btn-nashi" onclick="setSeason('nashi')">梨</button>
+    </div>
+    <div class="products-grid" id="products-grid"></div>
+    <div class="cart-area">
+      <div class="cart-title">会計中</div>
+      <div id="cart-items"><div class="empty-cart">商品をタップして追加</div></div>
+      <div class="total-row">
+        <span class="total-label">合計</span>
+        <span class="total-amount" id="total-amount">¥0</span>
+      </div>
+    </div>
+    <div class="okuri-row">
+      <span class="okuri-label">お預かり</span>
+      <input class="okuri-input" type="number" id="okuri-input" placeholder="0" oninput="calcOtsuri()">
+      <span style="font-size:14px;color:#888780">円</span>
+    </div>
+    <div class="otsuri-row">
+      <span class="otsuri-label">お釣り</span>
+      <span class="otsuri-amount" id="otsuri-amount">—</span>
+    </div>
+    <button class="btn-kaikei" id="btn-kaikei" onclick="confirmKaikei()" disabled>会計確定</button>
+  </div>
+
+  <div id="screen-shohin" class="screen">
+    <div class="season-toggle">
+      <button class="season-btn active" id="mgr-btn-ichigo" onclick="setMgrSeason('ichigo')">いちご</button>
+      <button class="season-btn" id="mgr-btn-nashi" onclick="setMgrSeason('nashi')">梨</button>
+    </div>
+    <div class="mgr-hint">左側の三本線を長押し（PC：ドラッグ）して並び替えできます</div>
+    <div id="mgr-list"></div>
+    <button class="btn-add" onclick="addItem()">＋ 商品を追加</button>
+    <button class="btn-save" onclick="saveItems()">保存する</button>
+  </div>
+
+  <div id="screen-seisan" class="screen">
+    <div class="stat-cards">
+      <div class="stat-card"><div class="stat-card-label">会計数</div><div class="stat-card-value" id="stat-kaikei">0 件</div></div>
+      <div class="stat-card"><div class="stat-card-label">総売上</div><div class="stat-card-value" id="stat-uriage">¥0</div></div>
+    </div>
+    <div class="section-label">商品別内訳</div>
+    <table class="detail-table">
+      <thead><tr><th>商品名</th><th style="text-align:right">個数</th><th style="text-align:right">小計</th></tr></thead>
+      <tbody id="detail-tbody"></tbody>
+    </table>
+    <button class="btn-sheet" id="btn-sheet" onclick="sendToSheet()">スプレッドシートに転記</button>
+    <button class="btn-reset" onclick="showReset()">本日リセット</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirm-title"></div>
+    <div class="confirm-msg" id="confirm-msg"></div>
+    <div class="confirm-btns">
+      <button class="confirm-cancel" onclick="hideConfirm()">キャンセル</button>
+      <button class="confirm-ok" id="confirm-ok-btn">実行する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT={
+  ichigo:[
+    {name:'小学生以上',price:1500},{name:'未就学児',price:1000},{name:'2〜3歳',price:500},
+    {name:'いちごパック',price:800},{name:'お徳用パック',price:1200},{name:'袋',price:200},{name:'いちごオレ',price:400}
+  ],
+  nashi:[
+    {name:'幸水',price:800},{name:'豊水',price:800},{name:'あきづき',price:900},{name:'いちごオレ',price:400}
+  ]
+};
+
+function load(key,def){try{const v=localStorage.getItem(key);return v?JSON.parse(v):def}catch(e){return def}}
+function save(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch(e){}}
+
+let items={
+  ichigo:load('items_ichigo',JSON.parse(JSON.stringify(DEFAULT.ichigo))),
+  nashi:load('items_nashi',JSON.parse(JSON.stringify(DEFAULT.nashi)))
+};
+let today=load('today_data',{kaikei:0,uriage:0,detail:{}});
+let cart={};
+let season='ichigo';
+let mgrSeason='ichigo';
+let dragSrc=null;
+let touchDragIdx=null;
+let touchClone=null;
+let touchOffsetY=0;
+
+function setSeason(s){
+  season=s;cart={};
+  document.getElementById('btn-ichigo').classList.toggle('active',s==='ichigo');
+  document.getElementById('btn-nashi').classList.toggle('active',s==='nashi');
+  renderProducts();renderCart();
+}
+
+function setMgrSeason(s){
+  mgrSeason=s;
+  document.getElementById('mgr-btn-ichigo').classList.toggle('active',s==='ichigo');
+  document.getElementById('mgr-btn-nashi').classList.toggle('active',s==='nashi');
+  renderMgr();
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  const idx={reji:0,shohin:1,seisan:2}[id];
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  if(id==='seisan') renderSeisan();
+  if(id==='shohin') renderMgr();
+}
+
+function renderProducts(){
+  const grid=document.getElementById('products-grid');
+  grid.innerHTML='';
+  items[season].forEach((item,i)=>{
+    const btn=document.createElement('button');
+    btn.className='prod-btn';
+    btn.innerHTML='<div class="prod-name">'+item.name+'</div><div class="prod-price">¥'+item.price.toLocaleString()+'</div>';
+    btn.onclick=()=>addToCart(i);
+    grid.appendChild(btn);
+  });
+}
+
+function addToCart(i){
+  const key=items[season][i].name;
+  if(!cart[key]) cart[key]={name:key,price:items[season][i].price,qty:0};
+  cart[key].qty++;
+  renderCart();
+}
+
+function renderCart(){
+  const el=document.getElementById('cart-items');
+  const keys=Object.keys(cart).filter(k=>cart[k].qty>0);
+  if(keys.length===0){el.innerHTML='<div class="empty-cart">商品をタップして追加</div>';updateTotal();return;}
+  el.innerHTML=keys.map(k=>'<div class="cart-item"><span class="cart-item-name">'+cart[k].name+'</span><button class="cart-qty-btn" onclick="changeQty(\''+k+'\',-1)">−</button><span class="cart-qty">'+cart[k].qty+'</span><button class="cart-qty-btn" onclick="changeQty(\''+k+'\',1)">＋</button><span class="cart-subtotal">¥'+(cart[k].price*cart[k].qty).toLocaleString()+'</span></div>').join('');
+  updateTotal();
+}
+
+function changeQty(k,d){
+  cart[k].qty+=d;
+  if(cart[k].qty<=0) delete cart[k];
+  renderCart();
+}
+
+function getTotal(){return Object.values(cart).reduce((s,v)=>s+v.price*v.qty,0)}
+
+function updateTotal(){
+  const t=getTotal();
+  document.getElementById('total-amount').textContent='¥'+t.toLocaleString();
+  document.getElementById('btn-kaikei').disabled=t===0;
+  calcOtsuri();
+}
+
+function calcOtsuri(){
+  const okuri=parseInt(document.getElementById('okuri-input').value)||0;
+  const t=getTotal();
+  const el=document.getElementById('otsuri-amount');
+  if(okuri>=t&&t>0) el.textContent='¥'+(okuri-t).toLocaleString();
+  else el.textContent='—';
+}
+
+function confirmKaikei(){
+  const t=getTotal();
+  document.getElementById('confirm-title').textContent='会計確定';
+  document.getElementById('confirm-msg').textContent='合計 ¥'+t.toLocaleString()+' で会計を確定しますか？';
+  document.getElementById('confirm-ok-btn').onclick=doKaikei;
+  document.getElementById('confirm-ok-btn').style.background='#0F6E56';
+  document.getElementById('confirm-overlay').classList.add('show');
+}
+
+function doKaikei(){
+  hideConfirm();
+  const t=getTotal();
+  today.kaikei++;today.uriage+=t;
+  Object.values(cart).forEach(v=>{
+    if(!today.detail[v.name]) today.detail[v.name]={qty:0,price:v.price};
+    today.detail[v.name].qty+=v.qty;
+  });
+  save('today_data',today);
+  cart={};
+  document.getElementById('okuri-input').value='';
+  renderCart();renderProducts();
+  showToast('会計完了！');
+}
+
+function renderMgr(){
+  const list=document.getElementById('mgr-list');
+  list.innerHTML='';
+  items[mgrSeason].forEach((item,i)=>{
+    const div=document.createElement('div');
+    div.className='mgr-item';
+    div.dataset.idx=i;
+    div.draggable=true;
+    div.innerHTML='<div class="mgr-item-top"><div class="drag-handle" data-idx="'+i+'"><span></span><span></span><span></span></div><button class="btn-del" onclick="delItem('+i+')">×</button></div><div class="field-label">商品名</div><input class="mgr-name-input" value="'+item.name+'" oninput="items[\''+mgrSeason+'\']['+i+'].name=this.value"><div class="mgr-price-row"><div class="field-label" style="white-space:nowrap;margin-bottom:0">価格</div><input class="mgr-price-input" type="number" value="'+item.price+'" oninput="items[\''+mgrSeason+'\']['+i+'].price=parseInt(this.value)||0"><span style="font-size:13px;color:#888780">円</span></div>';
+    div.addEventListener('dragstart',onDragStart);
+    div.addEventListener('dragover',onDragOver);
+    div.addEventListener('dragleave',onDragLeave);
+    div.addEventListener('drop',onDrop);
+    div.addEventListener('dragend',onDragEnd);
+    const handle=div.querySelector('.drag-handle');
+    handle.addEventListener('touchstart',onTouchStart,{passive:false});
+    list.appendChild(div);
+  });
+}
+
+function onDragStart(e){dragSrc=this;this.classList.add('dragging');e.dataTransfer.effectAllowed='move';}
+function onDragOver(e){e.preventDefault();e.dataTransfer.dropEffect='move';if(this!==dragSrc)this.classList.add('drag-over');}
+function onDragLeave(){this.classList.remove('drag-over');}
+function onDrop(e){
+  e.preventDefault();
+  if(this===dragSrc){this.classList.remove('drag-over');return;}
+  const fromIdx=parseInt(dragSrc.dataset.idx);
+  const toIdx=parseInt(this.dataset.idx);
+  const arr=items[mgrSeason];
+  const moved=arr.splice(fromIdx,1)[0];
+  arr.splice(toIdx,0,moved);
+  this.classList.remove('drag-over');
+  renderMgr();
+}
+function onDragEnd(){document.querySelectorAll('.mgr-item').forEach(el=>{el.classList.remove('dragging','drag-over');});}
+
+function onTouchStart(e){
+  e.preventDefault();
+  const handle=e.currentTarget;
+  const card=handle.closest('.mgr-item');
+  touchDragIdx=parseInt(card.dataset.idx);
+  const rect=card.getBoundingClientRect();
+  touchOffsetY=e.touches[0].clientY-rect.top;
+  touchClone=card.cloneNode(true);
+  touchClone.style.cssText='position:fixed;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;opacity:0.85;z-index:999;pointer-events:none;background:#fff;border:1.5px solid #0F6E56;border-radius:12px;';
+  document.body.appendChild(touchClone);
+  card.style.opacity='0.3';
+  document.addEventListener('touchmove',onTouchMove,{passive:false});
+  document.addEventListener('touchend',onTouchEnd);
+}
+
+function onTouchMove(e){
+  e.preventDefault();
+  if(!touchClone) return;
+  const y=e.touches[0].clientY;
+  touchClone.style.top=(y-touchOffsetY)+'px';
+  const list=document.getElementById('mgr-list');
+  const cards=[...list.querySelectorAll('.mgr-item')];
+  cards.forEach(c=>c.classList.remove('drag-over'));
+  const target=cards.find(c=>{const r=c.getBoundingClientRect();return y>=r.top&&y<=r.bottom&&parseInt(c.dataset.idx)!==touchDragIdx;});
+  if(target) target.classList.add('drag-over');
+}
+
+function onTouchEnd(e){
+  document.removeEventListener('touchmove',onTouchMove);
+  document.removeEventListener('touchend',onTouchEnd);
+  const y=e.changedTouches[0].clientY;
+  const list=document.getElementById('mgr-list');
+  const cards=[...list.querySelectorAll('.mgr-item')];
+  const target=cards.find(c=>{const r=c.getBoundingClientRect();return y>=r.top&&y<=r.bottom&&parseInt(c.dataset.idx)!==touchDragIdx;});
+  if(touchClone){touchClone.remove();touchClone=null;}
+  if(target){
+    const toIdx=parseInt(target.dataset.idx);
+    const arr=items[mgrSeason];
+    const moved=arr.splice(touchDragIdx,1)[0];
+    arr.splice(toIdx,0,moved);
+  }
+  touchDragIdx=null;
+  renderMgr();
+}
+
+function addItem(){items[mgrSeason].push({name:'新商品',price:0});renderMgr();}
+function delItem(i){items[mgrSeason].splice(i,1);renderMgr();}
+
+function saveItems(){
+  save('items_ichigo',items.ichigo);
+  save('items_nashi',items.nashi);
+  renderProducts();
+  showToast('保存しました');
+}
+
+function renderSeisan(){
+  document.getElementById('stat-kaikei').textContent=today.kaikei+' 件';
+  document.getElementById('stat-uriage').textContent='¥'+today.uriage.toLocaleString();
+  const tbody=document.getElementById('detail-tbody');
+  const keys=Object.keys(today.detail);
+  if(keys.length===0){tbody.innerHTML='<tr><td colspan="3" style="color:#888780;font-size:13px;padding:12px 0">まだ会計がありません</td></tr>';return;}
+  tbody.innerHTML=keys.map(k=>'<tr><td>'+k+'</td><td style="text-align:right">'+today.detail[k].qty+'</td><td style="text-align:right">¥'+(today.detail[k].qty*today.detail[k].price).toLocaleString()+'</td></tr>').join('');
+}
+
+function sendToSheet(){
+  const btn=document.getElementById('btn-sheet');
+  btn.disabled=true;
+  btn.textContent='転記中...';
+  const d=new Date();
+  const year=d.getFullYear();
+  const monthDay=(d.getMonth()+1)+'/'+d.getDate();
+  const GAS_URL='https://script.google.com/macros/s/AKfycbwW0XmbtFxIzKMnQKjgdKHMqIsr96yaGI2VgEPzqDtmhPRImeCyPI8OodStASb51MQ/exec';
+  const payload=JSON.stringify({year:year,monthDay:monthDay,kaikei:today.kaikei,uriage:today.uriage});
+  fetch(GAS_URL,{method:'POST',body:payload})
+    .then(r=>r.json())
+    .then(data=>{
+      if(data.status==='ok'){
+        showToast('スプレッドシートに転記しました！');
+      } else {
+        showToast('エラー：'+data.message);
+      }
+    })
+    .catch(()=>{
+      showToast('通信エラーが発生しました。ネット接続を確認してください。');
+    })
+    .finally(()=>{
+      btn.disabled=false;
+      btn.textContent='スプレッドシートに転記';
+    });
+}
+
+function showReset(){
+  document.getElementById('confirm-title').textContent='本日リセット';
+  document.getElementById('confirm-msg').textContent='本日の会計データをすべてリセットします。スプレッドシートへの転記は完了していますか？';
+  document.getElementById('confirm-ok-btn').onclick=doReset;
+  document.getElementById('confirm-ok-btn').style.background='#A32D2D';
+  document.getElementById('confirm-overlay').classList.add('show');
+}
+
+function doReset(){
+  hideConfirm();
+  today={kaikei:0,uriage:0,detail:{}};
+  save('today_data',today);
+  renderSeisan();
+  showToast('リセットしました');
+}
+
+function hideConfirm(){document.getElementById('confirm-overlay').classList.remove('show');}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+renderProducts();
+</script>
+</body>
+</html>
